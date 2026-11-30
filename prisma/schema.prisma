@@ -125,6 +125,7 @@ model Question {
   prompt         String
   imageUrl       String?
   optionImages   String[]        @default([])
+  difficulty     String?
   marks          Int
   options        Json?
   correctAnswer  String?
@@ -142,6 +143,7 @@ model ExamAttempt {
   startedAt      DateTime        @default(now())
   submittedAt    DateTime?
   expiresAt      DateTime
+  difficultyMode String?
   answerFileName String?
   answerMimeType String?
   answerDocument Bytes?
@@ -161,6 +163,7 @@ model QuizAttemptHistory {
   startedAt      DateTime
   submittedAt    DateTime?
   expiresAt      DateTime
+  difficultyMode String?
   obtainedMarks  Float?
   totalMarks     Float?
   percentage     Float?

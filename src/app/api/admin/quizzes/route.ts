@@ -5,6 +5,7 @@ import { isQuizExam } from "@/lib/is-quiz-exam";
 import { isValidAcademicAudience } from "@/lib/academic-eligibility";
 import { resolveOptionAnswer } from "@/lib/exam-answers";
 import { prisma } from "@/lib/prisma";
+import { isQuizDifficultyMode, type QuizDifficultyMode } from "@/lib/quiz-difficulty";
 
 function errorResponse(error: unknown) {
   console.error("Admin quiz request failed:", error);
@@ -15,7 +16,7 @@ type QuizQuestionInput = {
   prompt: string;
   options: string[];
   correctAnswer: string | null;
-  difficulty?: "easy" | "medium" | "hard" | "normal";
+  difficulty?: QuizDifficultyMode;
   imageUrl?: string | null;
   optionImages?: string[];
 };
@@ -25,12 +26,12 @@ function quizQuestions(value: unknown): QuizQuestionInput[] {
   return value.map((item) => {
     if (typeof item === "string") return { prompt: item.trim(), options: [], correctAnswer: null, imageUrl: null, optionImages: [] };
     const question = item as { prompt?: unknown; options?: unknown; correctAnswer?: unknown; difficulty?: unknown; imageUrl?: unknown; optionImages?: unknown };
-    const difficultyValue = typeof question.difficulty === "string" ? question.difficulty : "normal";
+    const difficultyValue = isQuizDifficultyMode(question.difficulty) ? question.difficulty : "normal";
     return {
       prompt: String(question.prompt ?? "").trim(),
       options: Array.isArray(question.options) ? question.options.map((option) => String(option).trim()) : [],
       correctAnswer: resolveOptionAnswer(question.correctAnswer, Array.isArray(question.options) ? question.options.map((option) => String(option).trim()) : []),
-      difficulty: (["easy", "medium", "hard", "normal"].includes(difficultyValue) ? difficultyValue : "normal") as "easy" | "medium" | "hard" | "normal",
+      difficulty: difficultyValue,
       imageUrl: typeof question.imageUrl === "string" && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(question.imageUrl) && question.imageUrl.length <= 7_000_000 ? question.imageUrl : null,
       optionImages: Array.isArray(question.optionImages) ? question.optionImages.slice(0, 5).map((image) => typeof image === "string" && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(image) && image.length <= 7_000_000 ? image : "") : [],
     };
@@ -104,6 +105,7 @@ export async function POST(request: Request) {
             prompt: question.prompt,
             imageUrl: question.imageUrl,
             optionImages: question.optionImages ?? [],
+            difficulty: question.difficulty ?? "normal",
             marks: 1,
             options: question.options,
             correctAnswer: question.correctAnswer,
@@ -142,6 +144,7 @@ export async function GET() {
         select: {
           id: true,
           status: true,
+          difficultyMode: true,
           startedAt: true,
           submittedAt: true,
           expiresAt: true,
@@ -161,6 +164,7 @@ export async function GET() {
       id: true,
       examId: true,
       status: true,
+      difficultyMode: true,
       startedAt: true,
       submittedAt: true,
       expiresAt: true,
@@ -190,6 +194,7 @@ export async function GET() {
       ...(historyByQuiz.get(quiz.id) ?? []).map((attempt) => ({
         id: `history-${attempt.id}`,
         status: attempt.status,
+        difficultyMode: attempt.difficultyMode,
         startedAt: attempt.startedAt,
         submittedAt: attempt.submittedAt,
         expiresAt: attempt.expiresAt,

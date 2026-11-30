@@ -5,6 +5,7 @@ import { canRetakeExam } from "@/lib/can-retake-exam";
 import { getMongoUser } from "@/lib/auth";
 import { matchesAcademicAudience } from "@/lib/academic-eligibility";
 import { prisma } from "@/lib/prisma";
+import { isQuizDifficultyMode } from "@/lib/quiz-difficulty";
 
 export const runtime = "nodejs";
 
@@ -37,7 +38,7 @@ export async function GET() {
         subject: true,
         questions: {
           orderBy: { id: "asc" },
-          select: { id: true, prompt: true, imageUrl: true, optionImages: true, options: true, marks: true, type: true },
+          select: { id: true, prompt: true, imageUrl: true, optionImages: true, options: true, marks: true, type: true, difficulty: true },
         },
       },
     }),
@@ -51,7 +52,7 @@ export async function GET() {
     ? await prisma.examAttempt.findMany({
       where: { userId: user.id },
       orderBy: { startedAt: "desc" },
-      select: { examId: true, status: true, expiresAt: true },
+      select: { examId: true, status: true, expiresAt: true, difficultyMode: true },
     })
     : [];
   const attemptsByExam = new Map<string, (typeof studentAttempts)[number]>();
@@ -70,6 +71,7 @@ export async function GET() {
         isQuiz: isQuizExam(exam),
         canRetake: canRetakeExam(exam),
         studentAttemptStatus: attempt?.status === "IN_PROGRESS" && attempt.expiresAt.getTime() <= now ? "EXPIRED" : attempt?.status ?? null,
+        studentDifficultyMode: isQuizDifficultyMode(attempt?.difficultyMode) ? attempt.difficultyMode : null,
       };
     }),
     writtenPapers: writtenPapers.filter((paper) => user?.role !== "student" || matchesAcademicAudience(user, paper)).map((paper) => ({ ...paper, durationMins: paper.durationMins ?? 60 })),

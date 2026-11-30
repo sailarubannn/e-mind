@@ -8,6 +8,7 @@ import WrittenPaperAttempt from "./WrittenPaperAttempt";
 import StudentProgress from "./StudentProgress";
 import StudentNotifications from "./StudentNotifications";
 import { gradesForEducationLevel, isAcademicProfileComplete, matchesAcademicAudience, academicLevel } from "@/lib/academic-eligibility";
+import { isQuizDifficultyMode, questionsForQuizDifficulty, quizDifficultyLabels, quizDifficultyModes, type QuizDifficultyMode } from "@/lib/quiz-difficulty";
 
 declare global {
   interface Window {
@@ -66,12 +67,12 @@ const pageTranslationRows = [
   ["LEARNING, IN MOTION", "ඉගෙනීම, චලනයේ", "கற்றல், இயக்கத்தில்"], ["Your next breakthrough starts here.", "ඔබේ ඊළඟ ජයග්‍රහණය මෙතැනින් ආරම්භ වේ.", "உங்கள் அடுத்த முன்னேற்றம் இங்கே தொடங்குகிறது."], ["One focused space for Sri Lankan students to learn with purpose, practise with confidence, and see their progress clearly.", "ශ්‍රී ලාංකික සිසුන්ට අරමුණකින් ඉගෙනීමට, විශ්වාසයෙන් පුහුණු වීමට සහ ප්‍රගතිය පැහැදිලිව දැකීමට එක් ස්ථානයක්.", "இலங்கை மாணவர்கள் நோக்கத்துடன் கற்கவும், நம்பிக்கையுடன் பயிற்சி செய்யவும், முன்னேற்றத்தைத் தெளிவாகக் காணவும் ஒரே இடம்."], ["Built around your goals", "ඔබේ ඉලක්ක වටා ගොඩනගා ඇත", "உங்கள் இலக்குகளைச் சுற்றி உருவாக்கப்பட்டது"], ["Personalised learning paths for every subject, stream, and stage.", "සෑම විෂයකටම, ධාරාවකටම සහ අදියරකටම පුද්ගලීකරණය කළ ඉගෙනුම් මාර්ග.", "ஒவ்வொரு பாடம், பிரிவு மற்றும் நிலையிற்கும் தனிப்பயன் கற்றல் பாதைகள்."], ["STUDENT SPACE", "ශිෂ්‍ය අවකාශය", "மாணவர் இடம்"], ["WELCOME BACK", "නැවත සාදරයෙන් පිළිගනිමු", "மீண்டும் வரவேற்கிறோம்"], ["Sign in as student", "ශිෂ්‍යයෙකු ලෙස ඇතුළු වන්න", "மாணவராக உள்நுழைக"], ["Create an account", "ගිණුමක් සාදන්න", "கணக்கை உருவாக்கு"], ["Forgot password?", "මුරපදය අමතකද?", "கடவுச்சொல்லை மறந்துவிட்டீர்களா?"], ["Good morning, Nethmi", "සුභ උදෑසනක්, නෙත්මි", "காலை வணக்கம், நேத்மி"], ["Keep learning", "ඉගෙනීම දිගටම කරගෙන යන්න", "தொடர்ந்து கற்றுக்கொள்ளுங்கள்"], ["Upcoming examinations", "ඉදිරි විභාග", "வரவிருக்கும் பரீட்சைகள்"], ["Subject strengths", "විෂය ශක්තීන්", "பாட வலிமைகள்"], ["See all recommendations", "සියලු නිර්දේශ බලන්න", "அனைத்து பரிந்துரைகளையும் காண்க"], ["View calendar", "දින දර්ශනය බලන්න", "நாட்காட்டியைக் காண்க"], ["Stay on track", "මාර්ගයේ රැඳී සිටින්න", "பாதையில் தொடருங்கள்"], ["YOUR PROGRESS", "ඔබේ ප්‍රගතිය", "உங்கள் முன்னேற்றம்"], ["Book shop", "පොත් සාප්පුව", "புத்தகக் கடை"], ["Get trusted revision guides and practice papers delivered to you.", "විශ්වාසදායක පුනරීක්ෂණ මාර්ගෝපදේශ සහ පුහුණු ප්‍රශ්න පත්‍ර ලබා ගන්න.", "நம்பகமான மீளாய்வு வழிகாட்டிகள் மற்றும் பயிற்சி வினாத்தாள்களைப் பெறுங்கள்."], ["Add to basket", "බාස්කට්ටුවට එක් කරන්න", "கூடையில் சேர்"], ["Checkout", "ගෙවීම", "செலுத்துதல்"], ["Settings", "සැකසුම්", "அமைப்புகள்"], ["Profile details", "පැතිකඩ විස්තර", "சுயவிவர விவரங்கள்"], ["Learning experience", "ඉගෙනුම් අත්දැකීම", "கற்றல் அனுபவம்"], ["Study reminders", "අධ්‍යයන මතක් කිරීම්", "படிப்பு நினைவூட்டல்கள்"], ["Compact layout", "සංක්ෂිප්ත පිරිසැලසුම", "சுருக்கமான அமைப்பு"], ["Save settings", "සැකසුම් සුරකින්න", "அமைப்புகளைச் சேமி"], ["Notifications", "දැනුම්දීම්", "அறிவிப்புகள்"], ["Mark all as read", "සියල්ල කියවූ ලෙස සලකුණු කරන්න", "அனைத்தையும் படித்ததாகக் குறிக்கவும்"], ["All caught up", "සියල්ල යාවත්කාලීනයි", "அனைத்தும் படிக்கப்பட்டது"], ["Here to help", "උදව් කිරීමට සූදානම්", "உதவ தயாராக உள்ளது"], ["Ask for support...", "සහාය සඳහා විමසන්න...", "ஆதரவைக் கேளுங்கள்..."], ["My exams", "මගේ විභාග", "என் பரீட்சைகள்"], ["Learning help", "ඉගෙනුම් උදව්", "கற்றல் உதவி"], ["Where are the books?", "පොත් කොහේද?", "புத்தகங்கள் எங்கே?"], ["Send message", "පණිවිඩය යවන්න", "செய்தியை அனுப்பு"] ,
 ] as const;
 
-type ExamQuestion = { id: string; prompt: string; imageUrl?: string | null; optionImages?: (string | null)[]; options: string[]; marks: number; type: string };
-type ExamReviewQuestion = { questionId: string; prompt: string; imageUrl?: string | null; optionImages?: (string | null)[]; options: string[]; selectedAnswer: string | null; correctAnswer: string; isCorrect: boolean };
-type ExamResult = { obtainedMarks: number; totalMarks: number; percentage: number; passed: boolean; review: ExamReviewQuestion[] };
+type ExamQuestion = { id: string; prompt: string; imageUrl?: string | null; optionImages?: (string | null)[]; options: string[]; marks: number; type: string; difficulty?: string | null };
+type ExamReviewQuestion = { questionId: string; prompt: string; imageUrl?: string | null; optionImages?: (string | null)[]; options: string[]; selectedAnswer: string | null; correctAnswer: string; isCorrect: boolean; difficulty?: string | null };
+type ExamResult = { obtainedMarks: number; totalMarks: number; percentage: number; passed: boolean; difficultyMode?: QuizDifficultyMode | null; review: ExamReviewQuestion[] };
 type StudentAttemptStatus = "IN_PROGRESS" | "SUBMITTED" | "EXPIRED";
-type ContentExam = { id: string; title: string; startsAt: string; endsAt: string; durationMins: number; educationLevel: string; grade: number | null; stream: string | null; isQuiz?: boolean; canRetake?: boolean; studentAttemptStatus?: StudentAttemptStatus | null; subject: { name: string }; questions: ExamQuestion[] };
-type PublishedExam = { id: string; title: string; subject: string; startsAt: string; endsAt: string; date: string; time: string; duration: string; durationMins: number; educationLevel: string; grade: number | null; stream: string | null; tone: string; questions: ExamQuestion[]; fileName: string; isQuiz: boolean; canRetake: boolean; studentAttemptStatus?: StudentAttemptStatus | null };
+type ContentExam = { id: string; title: string; startsAt: string; endsAt: string; durationMins: number; educationLevel: string; grade: number | null; stream: string | null; isQuiz?: boolean; canRetake?: boolean; studentAttemptStatus?: StudentAttemptStatus | null; studentDifficultyMode?: QuizDifficultyMode | null; subject: { name: string }; questions: ExamQuestion[] };
+type PublishedExam = { id: string; title: string; subject: string; startsAt: string; endsAt: string; date: string; time: string; duration: string; durationMins: number; educationLevel: string; grade: number | null; stream: string | null; tone: string; questions: ExamQuestion[]; fileName: string; isQuiz: boolean; canRetake: boolean; studentAttemptStatus?: StudentAttemptStatus | null; studentDifficultyMode?: QuizDifficultyMode | null };
 
 function mapContentExam(exam: ContentExam): PublishedExam {
   const start = new Date(exam.startsAt);
@@ -243,6 +244,8 @@ export default function Home() {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [activeExamId, setActiveExamId] = useState<string | null>(null);
+  const [activeQuizMode, setActiveQuizMode] = useState<QuizDifficultyMode>("normal");
+  const [selectedQuizModes, setSelectedQuizModes] = useState<Record<string, QuizDifficultyMode>>({});
   const [attemptDeadline, setAttemptDeadline] = useState<number | null>(null);
   const [scheduleNow, setScheduleNow] = useState(() => Date.now());
   const [profileOpen, setProfileOpen] = useState(false);
@@ -279,7 +282,9 @@ export default function Home() {
   const activeExam = publishedExam ?? (activeExamId
     ? availableExams.find((exam) => exam.id === activeExamId) ?? null
     : availableExams[0] ?? null);
-  const questions = activeExam?.questions ?? [];
+  const questions = activeExam?.isQuiz
+    ? questionsForQuizDifficulty(activeExam.questions, activeQuizMode)
+    : activeExam?.questions ?? [];
   const academicProfile = { educationLevel: profile.educationLevel === "Not provided" ? null : profile.educationLevel, grade: profile.grade, stream: profile.stream === "Not provided" ? null : profile.stream };
   const exams = userRole === "student" ? availableExams.filter((exam) => matchesAcademicAudience(academicProfile, exam)) : availableExams;
   const availableWrittenPapers = allWrittenPapers.filter((paper) => !paper.endsAt || Date.parse(paper.endsAt) > scheduleNow);
@@ -328,27 +333,45 @@ export default function Home() {
     submitExamRef.current = submitExam;
   }, [submitExam]);
 
-  const openExam = async (exam: PublishedExam) => {
-    const resumingAttempt = activeExamId === exam.id;
+  const openExam = async (exam: PublishedExam, selectedMode: QuizDifficultyMode = "normal") => {
+    const resumingAttempt = exam.isQuiz
+      ? activeExamId === exam.id && exam.studentAttemptStatus === "IN_PROGRESS"
+      : activeExamId === exam.id;
     setActiveExamId(exam.id);
     if (!resumingAttempt) setQuestion(0);
+    if (exam.isQuiz && exam.studentAttemptStatus !== "IN_PROGRESS") setAnswers({});
     setExamResult(null);
     setExamError("");
     setAnswerSheetFile(null);
     setAttemptDeadline(null);
     autoSubmitStarted.current = false;
     try {
-      const response = await fetch(`/api/exams/${exam.id}/attempt`, { method: "POST" });
-      const payload = await response.json() as { expiresAt?: string; remainingSeconds?: number; startsAt?: string; error?: string };
+      const requestOptions: RequestInit = exam.isQuiz
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ difficultyMode: selectedMode }) }
+        : { method: "POST" };
+      const response = await fetch(`/api/exams/${exam.id}/attempt`, requestOptions);
+      const payload = await response.json() as { expiresAt?: string; remainingSeconds?: number; startsAt?: string; difficultyMode?: unknown; error?: string };
       if (!response.ok || !payload.expiresAt) {
         const startTime = payload.startsAt ? new Date(payload.startsAt) : null;
         throw new Error(startTime && Number.isFinite(startTime.getTime())
           ? `This exam starts at ${startTime.toLocaleString()}.`
           : payload.error ?? "This exam could not be started.");
       }
+      if (exam.isQuiz && payload.difficultyMode != null && !isQuizDifficultyMode(payload.difficultyMode)) {
+        throw new Error("The quiz returned an invalid difficulty mode.");
+      }
+      const effectiveMode = exam.isQuiz && isQuizDifficultyMode(payload.difficultyMode) ? payload.difficultyMode : selectedMode;
       const deadline = Date.parse(payload.expiresAt);
       if (!Number.isFinite(deadline)) throw new Error("The exam returned an invalid time limit.");
-      setContentExams((current) => current.map((contentExam) => contentExam.id === exam.id ? { ...contentExam, studentAttemptStatus: "IN_PROGRESS" } : contentExam));
+      if (exam.isQuiz) {
+        setActiveQuizMode(effectiveMode);
+        setSelectedQuizModes((current) => ({ ...current, [exam.id]: effectiveMode }));
+      }
+      setContentExams((current) => current.map((contentExam) => contentExam.id === exam.id ? {
+        ...contentExam,
+        studentAttemptStatus: "IN_PROGRESS",
+        studentDifficultyMode: exam.isQuiz ? effectiveMode : contentExam.studentDifficultyMode,
+      } : contentExam));
       setAttemptDeadline(deadline);
       setSeconds(payload.remainingSeconds ?? Math.max(0, Math.round(exam.durationMins * 60)));
       setExamOpen(true);
@@ -1262,11 +1285,39 @@ if (!authenticated) {
             <div className="section-heading"><div><p className="eyebrow">QUICK PRACTICE</p><h1>Quiz exams</h1><p className="subtitle">Short quizzes published by your teachers, ready to attempt.</p></div></div>
             {quizExams.length === 0
               ? <p className="admin-empty">No quiz exams have been published yet.</p>
-              : <div className="exam-list nav-exam-list">{quizExams.map((exam) => <article className={`exam-row ${exam.tone}`} key={exam.id}>
-                <div className="date-block"><strong>{exam.questions.length}</strong><span>QNS</span></div>
-                <div className="exam-info"><span className="subject-tag">{exam.subject}</span><h3>{exam.title}</h3><p>{scheduleNow < Date.parse(exam.startsAt) ? `Quiz starts at ${new Date(exam.startsAt).toLocaleString()}` : `${exam.duration} · Quiz exam`}</p></div>
-                <button className="primary-button" disabled={scheduleNow < Date.parse(exam.startsAt)} onClick={() => openExam(exam)}>{scheduleNow < Date.parse(exam.startsAt) ? "Not started" : exam.studentAttemptStatus === "IN_PROGRESS" ? "Resume quiz" : exam.studentAttemptStatus === "SUBMITTED" || exam.studentAttemptStatus === "EXPIRED" ? "Retake quiz" : "Start quiz"} <span>→</span></button>
-              </article>)}</div>}
+              : <div className="exam-list nav-exam-list">{quizExams.map((exam) => {
+                const selectedMode = selectedQuizModes[exam.id] ?? exam.studentDifficultyMode ?? "normal";
+                const selectedQuestions = questionsForQuizDifficulty(exam.questions, selectedMode);
+                const availableModes = quizDifficultyModes.filter((mode) => questionsForQuizDifficulty(exam.questions, mode).length > 0);
+                const inProgress = exam.studentAttemptStatus === "IN_PROGRESS";
+                const notStarted = scheduleNow < Date.parse(exam.startsAt);
+                const action = notStarted ? "Not started" : inProgress ? "Resume" : exam.studentAttemptStatus === "SUBMITTED" || exam.studentAttemptStatus === "EXPIRED" ? "Retake" : "Start";
+                return <article className={`exam-row ${exam.tone}`} key={exam.id}>
+                  <div className="date-block"><strong>{selectedQuestions.length}</strong><span>QNS</span></div>
+                  <div className="exam-info">
+                    <span className="subject-tag">{exam.subject}</span>
+                    <h3>{exam.title}</h3>
+                    <p>{notStarted ? `Quiz starts at ${new Date(exam.startsAt).toLocaleString()}` : `${exam.duration} · Quiz exam`}</p>
+                    <div className="quiz-mode-picker" role="group" aria-label={`${exam.title} difficulty modes`}>
+                      {availableModes.map((mode) => {
+                        const questionCount = questionsForQuizDifficulty(exam.questions, mode).length;
+                        return <button
+                          key={mode}
+                          type="button"
+                          className={`quiz-mode-button${selectedMode === mode ? " selected" : ""}`}
+                          aria-pressed={selectedMode === mode}
+                          disabled={inProgress && selectedMode !== mode}
+                          onClick={() => setSelectedQuizModes((current) => ({ ...current, [exam.id]: mode }))}
+                        >
+                          {quizDifficultyLabels[mode]} <span>{questionCount}</span>
+                        </button>;
+                      })}
+                    </div>
+                    {inProgress && <small className="quiz-attempt-note">Your in-progress attempt is in {quizDifficultyLabels[selectedMode]} mode.</small>}
+                  </div>
+                  <button className="primary-button" disabled={notStarted} onClick={() => openExam(exam, selectedMode)}>{action} {quizDifficultyLabels[selectedMode]} quiz <span>→</span></button>
+                </article>;
+              })}</div>}
           </section>}
 
           {activeNav === "Examinations" && <section className="nav-page">
@@ -1289,9 +1340,109 @@ if (!authenticated) {
         </div>
       </section>
 
-      {examOpen && activeExam && questions[question] && <div className="modal-backdrop"><section className="exam-modal" role="dialog" aria-modal="true" aria-labelledby="exam-title"><div className="exam-modal-top"><div><span className="subject-tag">{activeExam.subject}</span><h2 id="exam-title">{activeExam.title}</h2></div><button className="close-button" onClick={() => setExamOpen(false)} aria-label="Close examination">×</button></div><div className="timer-strip"><span>TIME REMAINING</span><strong>{formattedTime}</strong><span>QUESTION {question + 1} OF {questions.length}</span></div><div className="question-body" tabIndex={0} aria-label="Question and answer choices"><div className="question-number">{String(question + 1).padStart(2, "0")}</div><div className="question-content"><h3>{questions[question].prompt}</h3>{questions[question].imageUrl && <Image className="student-question-image" src={questions[question].imageUrl} alt={`Image for question ${question + 1}`} width={1200} height={800} unoptimized />}{questions[question].options.map((option, optionIndex) => { const key = String.fromCharCode(65 + optionIndex); const optionImage = questions[question].optionImages?.[optionIndex]; return <label key={key}><input type="radio" name={`answer-${questions[question].id}`} checked={answers[questions[question].id] === key} onChange={() => setAnswers((current) => ({ ...current, [questions[question].id]: key }))} /> <span>{key}</span> {option}{optionImage && <Image className="student-option-image" src={optionImage} alt={`Option ${key}`} width={800} height={600} unoptimized />}</label>; })}</div></div><label className="written-paper-file">Answer sheet document (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && file.size > 15 * 1024 * 1024) { setExamError("The answer sheet must be no larger than 15 MB."); setAnswerSheetFile(null); event.target.value = ""; return; } setAnswerSheetFile(file); setExamError(""); }} /><small>{answerSheetFile ? `${answerSheetFile.name} is ready to submit.` : "Optional PDF or image, up to 15 MB. It will be sent with your online answers."}</small></label><div className="exam-modal-bottom"><span>{examError || "Submit before the timer ends to save your answers."}</span><div><button className="secondary-button" onClick={() => setQuestion(Math.max(question - 1, 0))}>Previous</button>{question < questions.length - 1 ? <button className="primary-button" onClick={() => setQuestion(question + 1)}>Next question <span>→</span></button> : <button className="primary-button" onClick={() => void submitExam()}>Submit exam <span>✓</span></button>}</div></div></section></div>}
+      {examOpen && activeExam && questions[question] && <div className="modal-backdrop">
+        <section className="exam-modal" role="dialog" aria-modal="true" aria-labelledby="exam-title">
+          <div className="exam-modal-top">
+            <div>
+              <span className="subject-tag">{activeExam.subject}{activeExam.isQuiz ? ` · ${quizDifficultyLabels[activeQuizMode]} MODE` : ""}</span>
+              <h2 id="exam-title">{activeExam.title}</h2>
+            </div>
+            <button className="close-button" onClick={() => setExamOpen(false)} aria-label="Close examination">×</button>
+          </div>
+          <div className="timer-strip">
+            <span>TIME REMAINING</span>
+            <strong>{formattedTime}</strong>
+            <span>QUESTION {question + 1} OF {questions.length}</span>
+          </div>
+          <div className="question-body" tabIndex={0} aria-label="Question and answer choices">
+            <div className="question-number">{String(question + 1).padStart(2, "0")}</div>
+            <div className="question-content">
+              {activeExam.isQuiz && <span className="quiz-question-level">
+                {activeQuizMode === "normal" && isQuizDifficultyMode(questions[question].difficulty)
+                  ? quizDifficultyLabels[questions[question].difficulty]
+                  : quizDifficultyLabels[activeQuizMode]} MODE
+              </span>}
+              <h3>{questions[question].prompt}</h3>
+              {questions[question].imageUrl && <Image className="student-question-image" src={questions[question].imageUrl} alt={`Image for question ${question + 1}`} width={1200} height={800} unoptimized />}
+              {questions[question].options.map((option, optionIndex) => {
+                const key = String.fromCharCode(65 + optionIndex);
+                const optionImage = questions[question].optionImages?.[optionIndex];
+                return <label key={key}>
+                  <input type="radio" name={`answer-${questions[question].id}`} checked={answers[questions[question].id] === key} onChange={() => setAnswers((current) => ({ ...current, [questions[question].id]: key }))} />
+                  <span>{key}</span> {option}
+                  {optionImage && <Image className="student-option-image" src={optionImage} alt={`Option ${key}`} width={800} height={600} unoptimized />}
+                </label>;
+              })}
+            </div>
+          </div>
+          <label className="written-paper-file">
+            Answer sheet document (optional)
+            <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              if (file && file.size > 15 * 1024 * 1024) {
+                setExamError("The answer sheet must be no larger than 15 MB.");
+                setAnswerSheetFile(null);
+                event.target.value = "";
+                return;
+              }
+              setAnswerSheetFile(file);
+              setExamError("");
+            }} />
+            <small>{answerSheetFile ? `${answerSheetFile.name} is ready to submit.` : "Optional PDF or image, up to 15 MB. It will be sent with your online answers."}</small>
+          </label>
+          <div className="exam-modal-bottom">
+            <span>{examError || "Submit before the timer ends to save your answers."}</span>
+            <div>
+              <button className="secondary-button" onClick={() => setQuestion(Math.max(question - 1, 0))}>Previous</button>
+              {question < questions.length - 1
+                ? <button className="primary-button" onClick={() => setQuestion(question + 1)}>Next question <span>→</span></button>
+                : <button className="primary-button" onClick={() => void submitExam()}>Submit exam <span>✓</span></button>}
+            </div>
+          </div>
+        </section>
+      </div>}
       {calendarOpen && <div className="modal-backdrop" onClick={() => setCalendarOpen(false)}><section className="exam-modal exam-calendar-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-title" onClick={(event) => event.stopPropagation()}><div className="exam-modal-top"><div><span className="eyebrow">SCHEDULED ASSESSMENTS</span><h2 id="calendar-title">Exam calendar</h2></div><button className="close-button" onClick={() => setCalendarOpen(false)} aria-label="Close calendar">×</button></div><div className="calendar-month-controls"><button className="secondary-button" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month">←</button><strong>{calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</strong><button className="secondary-button" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month">→</button></div><div className="calendar-grid" role="grid" aria-label={calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}><div className="calendar-weekday">Sun</div><div className="calendar-weekday">Mon</div><div className="calendar-weekday">Tue</div><div className="calendar-weekday">Wed</div><div className="calendar-weekday">Thu</div><div className="calendar-weekday">Fri</div><div className="calendar-weekday">Sat</div>{Array.from({ length: calendarStartOffset }, (_, index) => <div className="calendar-day empty" key={`empty-${index}`} />)}{Array.from({ length: calendarDays }, (_, index) => { const day = index + 1; const dayExams = scheduledExams.filter((exam) => { const start = new Date(exam.startsAt); return start.getFullYear() === calendarMonth.getFullYear() && start.getMonth() === calendarMonth.getMonth() && start.getDate() === day; }); return <div className={`calendar-day${dayExams.length ? " has-exam" : ""}`} key={day}><span>{day}</span>{dayExams.map((exam) => <button className="calendar-exam" key={exam.id} onClick={() => { setCalendarOpen(false); openExam(exam); }} title={`${exam.title} · ${exam.time}`}>{exam.title}</button>)}</div>; })}</div>{scheduledExams.length === 0 && <p className="admin-empty">No scheduled exams are available yet. Published written papers appear in the examinations section.</p>}</section></div>}
-      {examResult && <div className="modal-backdrop"><section className="exam-modal exam-result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title"><div className="exam-modal-top"><div><span className="subject-tag">EXAM RESULT</span><h2 id="result-title">{activeExam?.title}</h2></div><button className="close-button" onClick={() => setExamResult(null)} aria-label="Close result">×</button></div><div className="question-body"><div className="question-number">{Math.round(examResult.percentage)}%</div><div className="question-content"><h3>{examResult.percentage < 70 ? `Let's strengthen ${activeExam?.subject ?? "this subject"}.` : examResult.passed ? "Congratulations, you passed." : "Keep practising and try again."}</h3><p>You scored {examResult.obtainedMarks} of {examResult.totalMarks} marks ({examResult.percentage}%). {examResult.percentage < 70 ? "Your Progress page has practice suggestions based on your scores." : "Your result is saved to your Progress page."}</p></div></div><section className="exam-review-sheet" aria-label="Exam answer review"><h3>Answer review</h3>{examResult.review.map((item, index) => { const selectedIndex = item.selectedAnswer ? item.selectedAnswer.charCodeAt(0) - 65 : -1; const correctIndex = item.correctAnswer.charCodeAt(0) - 65; return <article className="exam-review-question" key={item.questionId}><div className="exam-review-heading"><strong>Question {String(index + 1).padStart(2, "0")}</strong><span className={item.isCorrect ? "review-correct" : "review-incorrect"}>{item.isCorrect ? "Correct" : "Incorrect"}</span></div><h4>{item.prompt}</h4>{item.imageUrl && <Image className="student-question-image" src={item.imageUrl} alt={`Image for question ${index + 1}`} width={1200} height={800} unoptimized />}<p className={item.isCorrect ? "review-correct" : "review-incorrect"}><strong>Your answer:</strong> {selectedIndex >= 0 ? `${item.selectedAnswer}: ${item.options[selectedIndex]}` : "Not answered"}</p><p className="review-correct"><strong>Correct answer:</strong> {item.correctAnswer}: {item.options[correctIndex]}</p></article>; })}</section><div className="exam-modal-bottom"><span>Saved to your examination results.</span><button className="primary-button" onClick={() => setExamResult(null)}>Done</button></div></section></div>}
+      {examResult && <div className="modal-backdrop">
+        <section className="exam-modal exam-result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
+          <div className="exam-modal-top">
+            <div>
+              <span className="subject-tag">EXAM RESULT{examResult.difficultyMode ? ` · ${quizDifficultyLabels[examResult.difficultyMode]} MODE` : ""}</span>
+              <h2 id="result-title">{activeExam?.title}</h2>
+            </div>
+            <button className="close-button" onClick={() => setExamResult(null)} aria-label="Close result">×</button>
+          </div>
+          <div className="question-body">
+            <div className="question-number">{Math.round(examResult.percentage)}%</div>
+            <div className="question-content">
+              <h3>{examResult.percentage < 70 ? `Let's strengthen ${activeExam?.subject ?? "this subject"}.` : examResult.passed ? "Congratulations, you passed." : "Keep practising and try again."}</h3>
+              <p>You scored {examResult.obtainedMarks} of {examResult.totalMarks} marks ({examResult.percentage}%). {examResult.percentage < 70 ? "Your Progress page has practice suggestions based on your scores." : "Your result is saved to your Progress page."}</p>
+            </div>
+          </div>
+          <section className="exam-review-sheet" aria-label="Exam answer review">
+            <h3>Answer review</h3>
+            {examResult.review.map((item, index) => {
+              const selectedIndex = item.selectedAnswer ? item.selectedAnswer.charCodeAt(0) - 65 : -1;
+              const correctIndex = item.correctAnswer.charCodeAt(0) - 65;
+              const itemDifficulty = isQuizDifficultyMode(item.difficulty) ? item.difficulty : "normal";
+              return <article className="exam-review-question" key={item.questionId}>
+                <div className="exam-review-heading">
+                  <strong>Question {String(index + 1).padStart(2, "0")}</strong>
+                  <span className={item.isCorrect ? "review-correct" : "review-incorrect"}>{item.isCorrect ? "Correct" : "Incorrect"}</span>
+                </div>
+                {activeExam?.isQuiz && <span className="quiz-question-level">{quizDifficultyLabels[itemDifficulty]} MODE</span>}
+                <h4>{item.prompt}</h4>
+                {item.imageUrl && <Image className="student-question-image" src={item.imageUrl} alt={`Image for question ${index + 1}`} width={1200} height={800} unoptimized />}
+                <p className={item.isCorrect ? "review-correct" : "review-incorrect"}><strong>Your answer:</strong> {selectedIndex >= 0 ? `${item.selectedAnswer}: ${item.options[selectedIndex]}` : "Not answered"}</p>
+                <p className="review-correct"><strong>Correct answer:</strong> {item.correctAnswer}: {item.options[correctIndex]}</p>
+              </article>;
+            })}
+          </section>
+          <div className="exam-modal-bottom">
+            <span>Saved to your examination results.</span>
+            <button className="primary-button" onClick={() => setExamResult(null)}>Done</button>
+          </div>
+        </section>
+      </div>}
       {profileOpen && <ProfileModal profile={profile} onClose={() => setProfileOpen(false)} onSignOut={async () => { setProfileOpen(false); await handleSignOut(); }} />}
       {authenticated && <div className="assistant-widget"><button className="assistant-launcher" onClick={() => setAssistantOpen((open) => !open)} aria-label={assistantOpen ? "Close E-mind assistant" : "Open E-mind assistant"}>{assistantOpen ? "×" : "✦"}<span className="assistant-pulse" /></button>{assistantOpen && <section className="assistant-panel" role="dialog" aria-label="E-mind support assistant"><div className="assistant-head"><div><span className="assistant-avatar">✦</span><div><strong>E-mind assistant</strong><small>Here to help</small></div></div><button onClick={() => setAssistantOpen(false)} aria-label="Close assistant">×</button></div><div className="assistant-messages">{assistantMessages.map((message, index) => <p className={`assistant-message ${message.from}`} key={`${message.from}-${index}`}>{message.text}</p>)}</div><div className="assistant-quick-actions"><button onClick={() => askAssistant("exams", "Show my exams")}>My exams</button><button onClick={() => askAssistant("learning", "Help with learning")}>Learning help</button><button onClick={() => askAssistant("books", "Where are the books?")}>Book shop</button></div><form className="assistant-form" onSubmit={submitAssistantMessage}><input value={assistantInput} onChange={(event) => setAssistantInput(event.target.value)} placeholder="Ask for support..." aria-label="Ask the assistant" /><button type="submit" aria-label="Send message">↑</button></form></section>}</div>}
     </main>

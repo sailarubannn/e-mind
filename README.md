@@ -40,6 +40,7 @@ MongoDB Atlas must be reachable from Vercel, and MongoDB transaction support req
 - `src/app/page.tsx` owns the interactive student workspace and exam attempt UI. Published exam schedules are displayed in the student's local time, and expired exams are removed from the student-facing lists.
 - `src/app/globals.css` contains the responsive visual system and mobile layout rules.
 - Exam and quiz availability windows are stored as instants in MongoDB. The API prevents attempts before the scheduled start, caps attempt timers at the scheduled end, and rejects submissions after the end.
+- Quiz questions retain their Easy, Medium, or Hard classification. Students can choose a populated mode or Mixed; mode-specific results include only that mode's questions, while older quizzes remain available as Mixed.
 - Essay and structured papers also require an admin-set start and end time. Student answer uploads close at the earlier of the scheduled end and the duration-based attempt deadline; expired papers are removed from student listings.
 - Admins review student essay and structured-paper uploads from the dedicated Answer documents page, which lists student and paper details with a direct download action.
 - Authentication uses MongoDB-backed hashed credentials, signed HTTP-only sessions, role checks, and protected admin access.

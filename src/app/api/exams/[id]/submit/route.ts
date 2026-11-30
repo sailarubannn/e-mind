@@ -4,6 +4,7 @@ import { getMongoUser } from "@/lib/auth";
 import { matchesAcademicAudience } from "@/lib/academic-eligibility";
 import { isValidOptionAnswer, resolveOptionAnswer } from "@/lib/exam-answers";
 import { prisma } from "@/lib/prisma";
+import { isQuizDifficultyMode, questionsForQuizDifficulty, type QuizDifficultyMode } from "@/lib/quiz-difficulty";
 
 export const runtime = "nodejs";
 
@@ -69,21 +70,30 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: `This exam starts at ${exam.startsAt.toLocaleString()}.` }, { status: 409 });
   }
 
-  const totalMarks = exam.questions.reduce((total, question) => total + question.marks, 0);
-  const invalidAnswerKey = exam.questions.some((question) => {
-    const options = Array.isArray(question.options) ? question.options.map(String) : [];
-    return !Number.isFinite(question.marks) || question.marks <= 0 || !isValidOptionAnswer(question.correctAnswer, options);
-  });
-  if (exam.questions.length === 0 || totalMarks <= 0 || invalidAnswerKey) {
-    return NextResponse.json({ error: "This exam has an invalid answer key or marks. Ask an administrator to review it before submitting." }, { status: 409 });
-  }
-
   const answerByQuestion = new Map(submittedAnswers.map((item) => [String(item.questionId ?? ""), item.answer]));
   const existingAttempt = await prisma.examAttempt.findUnique({
     where: { examId_userId: { examId, userId: user.id } },
   });
   if (!existingAttempt) {
     return NextResponse.json({ error: "Start the exam before submitting answers." }, { status: 409 });
+  }
+  let difficultyMode: QuizDifficultyMode | null = null;
+  if (exam.isQuiz) {
+    if (existingAttempt.difficultyMode !== null && !isQuizDifficultyMode(existingAttempt.difficultyMode)) {
+      return NextResponse.json({ error: "This quiz attempt has an invalid difficulty mode. Please contact an administrator." }, { status: 409 });
+    }
+    difficultyMode = existingAttempt.difficultyMode ?? "normal";
+  }
+  const questions = difficultyMode
+    ? questionsForQuizDifficulty(exam.questions, difficultyMode)
+    : exam.questions;
+  const totalMarks = questions.reduce((total, question) => total + question.marks, 0);
+  const invalidAnswerKey = questions.some((question) => {
+    const options = Array.isArray(question.options) ? question.options.map(String) : [];
+    return !Number.isFinite(question.marks) || question.marks <= 0 || !isValidOptionAnswer(question.correctAnswer, options);
+  });
+  if (questions.length === 0 || totalMarks <= 0 || invalidAnswerKey) {
+    return NextResponse.json({ error: "This exam has an invalid answer key or marks. Ask an administrator to review it before submitting." }, { status: 409 });
   }
   if (existingAttempt.status !== "IN_PROGRESS") {
     return NextResponse.json({ error: "This exam attempt is no longer open." }, { status: 409 });
@@ -101,7 +111,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const result = await prisma.$transaction(async (transaction) => {
       const attempt = existingAttempt;
 
-      const gradedAnswers = exam.questions.map((question) => {
+      const gradedAnswers = questions.map((question) => {
         const options = Array.isArray(question.options) ? question.options.map(String) : [];
         const correctAnswer = resolveOptionAnswer(question.correctAnswer, options);
         const submittedAnswer = resolveOptionAnswer(answerByQuestion.get(question.id), options);
@@ -128,7 +138,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     });
 
     if (!result) return NextResponse.json({ error: "The exam result could not be created." }, { status: 500 });
-    const review = exam.questions.map((question) => {
+    const review = questions.map((question) => {
       const options = Array.isArray(question.options) ? question.options.map(String) : [];
       const correctAnswer = resolveOptionAnswer(question.correctAnswer, options)!;
       const selectedAnswer = resolveOptionAnswer(answerByQuestion.get(question.id), options);
@@ -137,6 +147,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         prompt: question.prompt,
         imageUrl: question.imageUrl,
         optionImages: question.optionImages,
+        difficulty: question.difficulty,
         options,
         selectedAnswer,
         correctAnswer,
@@ -144,7 +155,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       };
     });
 
-    return NextResponse.json({ obtainedMarks: result.obtainedMarks, totalMarks, percentage: result.percentage, passed: result.passed, review });
+    return NextResponse.json({ obtainedMarks: result.obtainedMarks, totalMarks, percentage: result.percentage, passed: result.passed, difficultyMode, review });
   } catch (error) {
     console.error("Exam submission failed:", error);
     return NextResponse.json({ error: "Your answers could not be submitted. Please try again." }, { status: 400 });

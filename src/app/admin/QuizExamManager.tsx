@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parsePastedExamQuestions, type ParsedExamQuestion } from "@/lib/exam-question-text";
 import { gradeRange, type AcademicLevel } from "@/lib/academic-eligibility";
+import type { QuizDifficultyMode } from "@/lib/quiz-difficulty";
+import { isQuizDifficultyMode, quizDifficultyLabels } from "@/lib/quiz-difficulty";
 
-type DifficultyMode = "easy" | "medium" | "hard" | "normal";
+type DifficultyMode = QuizDifficultyMode;
 
 interface QuizQuestion extends ParsedExamQuestion {
   difficulty?: DifficultyMode;
@@ -23,6 +25,7 @@ interface QuizFormData {
 type QuizAttempt = {
   id: string;
   status: "IN_PROGRESS" | "SUBMITTED" | "EXPIRED";
+  difficultyMode: QuizDifficultyMode | null;
   startedAt: string;
   submittedAt: string | null;
   expiresAt: string;
@@ -332,7 +335,7 @@ export default function QuizExamManager() {
                   {quiz.attempts.length === 0
                     ? <p className="admin-empty">No students have started this quiz.</p>
                     : <div className="admin-results-table-wrap"><table className="admin-results-table">
-                      <thead><tr><th>Student</th><th>Email</th><th>Mobile</th><th>Status</th><th>Started</th><th>Submitted</th><th>Answer sheet</th><th>Marks</th><th>Score</th></tr></thead>
+                      <thead><tr><th>Student</th><th>Email</th><th>Mobile</th><th>Difficulty</th><th>Status</th><th>Started</th><th>Submitted</th><th>Answer sheet</th><th>Marks</th><th>Score</th></tr></thead>
                       <tbody>{quiz.attempts.map((attempt) => {
                         const inProgress = attempt.status === "IN_PROGRESS";
                         const result = attempt.result;
@@ -340,6 +343,7 @@ export default function QuizExamManager() {
                           <td>{attempt.user.fullName}</td>
                           <td>{attempt.user.email}</td>
                           <td>{attempt.user.mobileNumber || "Not provided"}</td>
+                          <td>{isQuizDifficultyMode(attempt.difficultyMode) ? quizDifficultyLabels[attempt.difficultyMode] : "Mixed"}</td>
                           <td>{result ? result.passed ? "Passed" : "Submitted" : inProgress ? "In progress" : "Expired"}</td>
                           <td>{new Date(attempt.startedAt).toLocaleString()}</td>
                           <td>{attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString() : "—"}</td>

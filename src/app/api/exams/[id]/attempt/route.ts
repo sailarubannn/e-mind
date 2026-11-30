@@ -4,10 +4,11 @@ import { getMongoUser } from "@/lib/auth";
 import { matchesAcademicAudience } from "@/lib/academic-eligibility";
 import { canRetakeExam } from "@/lib/can-retake-exam";
 import { prisma } from "@/lib/prisma";
+import { isQuizDifficultyMode, type QuizDifficultyMode } from "@/lib/quiz-difficulty";
 
 export const runtime = "nodejs";
 
-export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await getMongoUser();
   if (!user || user.role !== "student") {
     return NextResponse.json({ error: "Student access is required." }, { status: 403 });
@@ -25,13 +26,34 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       isQuiz: true,
       startsAt: true,
       endsAt: true,
-      questions: { select: { type: true } },
+      questions: { select: { type: true, difficulty: true } },
     },
   });
   if (!exam) return NextResponse.json({ error: "Exam not found." }, { status: 404 });
   if (!matchesAcademicAudience(user, exam)) return NextResponse.json({ error: "This exam is not available for your grade or stream." }, { status: 403 });
   if (!Number.isInteger(exam.durationMins) || exam.durationMins < 1) {
     return NextResponse.json({ error: "This exam has an invalid duration." }, { status: 409 });
+  }
+
+  let difficultyMode: QuizDifficultyMode | null = null;
+  if (exam.isQuiz) {
+    let body: { difficultyMode?: unknown } = {};
+    const requestBody = await request.text();
+    if (requestBody.trim()) {
+      try {
+        body = JSON.parse(requestBody) as { difficultyMode?: unknown };
+      } catch {
+        return NextResponse.json({ error: "Choose a valid quiz difficulty mode." }, { status: 400 });
+      }
+    }
+
+    if (body.difficultyMode !== undefined && !isQuizDifficultyMode(body.difficultyMode)) {
+      return NextResponse.json({ error: "Choose a valid quiz difficulty mode." }, { status: 400 });
+    }
+    difficultyMode = body.difficultyMode === undefined ? "normal" : body.difficultyMode;
+    if (difficultyMode !== "normal" && !exam.questions.some((question) => question.difficulty === difficultyMode)) {
+      return NextResponse.json({ error: `This quiz has no ${difficultyMode} questions.` }, { status: 409 });
+    }
   }
 
   const now = new Date();
@@ -51,6 +73,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
         userId: user.id,
         startedAt: now,
         expiresAt,
+        difficultyMode,
       },
     });
 
@@ -92,6 +115,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
           startedAt: attempt.startedAt,
           submittedAt: attempt.submittedAt,
           expiresAt: attempt.expiresAt,
+          difficultyMode: attempt.difficultyMode,
           obtainedMarks: attempt.result?.obtainedMarks ?? null,
           totalMarks: attempt.result?.totalMarks ?? null,
           percentage: attempt.result?.percentage ?? null,
@@ -110,6 +134,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
           userId: user.id,
           startedAt: now,
           expiresAt,
+          difficultyMode,
         },
       });
       return { type: "ready" as const, attempt: nextAttempt };
@@ -132,6 +157,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       expiresAt: outcome.attempt.expiresAt.toISOString(),
       durationMins: exam.durationMins,
       remainingSeconds: Math.max(0, Math.ceil((outcome.attempt.expiresAt.getTime() - Date.now()) / 1000)),
+      difficultyMode: exam.isQuiz ? outcome.attempt.difficultyMode ?? "normal" : null,
     });
   } catch (error) {
     console.error("Exam attempt could not be started:", error);
